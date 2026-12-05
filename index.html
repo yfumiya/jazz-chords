@@ -3,38 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ジャズコード</title>
+<title>chords</title>
 <meta name="application-name" content="chords">
 <meta name="theme-color" content="#26215C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#FAF9F5;--s1:#F1EFE8;--s2:#FFFFFF;--tp:#1F1E1C;--ts:#5F5E5A;--b:#D3D1C7;--bs:#B4B2A9;--acbg:#EEEDFE;--act:#3C3489;--acb:#7F77DD}
-@media (prefers-color-scheme:dark){:root{--bg:#1F1E1C;--s1:#2C2C2A;--s2:#262624;--tp:#F1EFE8;--ts:#B4B2A9;--b:#444441;--bs:#5F5E5A;--acbg:#3C3489;--act:#EEEDFE;--acb:#AFA9EC}}
+:root{--bg:#FAF9F5;--s1:#F1EFE8;--s2:#FFFFFF;--tp:#1F1E1C;--ts:#5F5E5A;--b:#D3D1C7;--bs:#B4B2A9;--acbg:#EEEDFE;--act:#3C3489;--acb:#7F77DD;--err:#A32D2D}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1E1C;--s1:#2C2C2A;--s2:#262624;--tp:#F1EFE8;--ts:#B4B2A9;--b:#444441;--bs:#5F5E5A;--acbg:#3C3489;--act:#EEEDFE;--acb:#AFA9EC;--err:#F09595}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tp);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
-.wrap{max-width:760px;margin:0 auto}
-h1{font-size:18px;font-weight:500;margin:4px 0 12px}
+.wrap{max-width:900px;margin:0 auto}
 .cb{padding:7px 11px;border:0.5px solid var(--bs);border-radius:8px;background:var(--s2);color:var(--tp);font-size:14px;cursor:pointer;font-family:inherit}
 .cb.on{background:var(--acbg);color:var(--act);border-color:var(--acb)}
+.cb:disabled{opacity:.4}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
 .lb{font-size:13px;color:var(--ts);min-width:48px}
-.card{flex:1;min-width:0;padding:8px 10px;border:0.5px solid var(--b);border-radius:12px;cursor:pointer;background:var(--s1)}
-.card.on{border-color:var(--acb);background:var(--acbg)}
-.rn{font-size:12px;color:var(--ts)}.cn{font-size:18px;font-weight:500;color:var(--tp)}
 .sm{font-size:13px;color:var(--ts);display:flex;align-items:center;gap:4px;cursor:pointer}
-.kbw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
-#kb{display:block;width:100%;min-width:600px;touch-action:manipulation}
+select,textarea{font-family:inherit;font-size:15px;color:var(--tp);background:var(--s2);border:0.5px solid var(--bs);border-radius:8px;padding:7px 9px}
+textarea{width:100%;min-height:64px;resize:vertical}
+.bars{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 0;margin:4px 0 10px}
+.bar{display:flex;gap:3px;border-left:2px solid var(--bs);padding:0 4px;min-width:0}
+.ch{flex:1;min-width:0;padding:5px 6px;border-radius:8px;background:var(--s1);cursor:pointer;border:0.5px solid transparent}
+.ch.on{background:var(--acbg);border-color:var(--acb)}
+.rn{font-size:11px;color:var(--ts);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cn{font-size:15px;font-weight:500;color:var(--tp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.two .cn{font-size:14px}
+@media (min-width:600px){.bars{grid-template-columns:repeat(4,1fr)}}
+.kbw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px;scroll-behavior:smooth}
+#kb{display:block;width:100%;min-width:660px;touch-action:manipulation}
 #kb rect{cursor:pointer}
 .lg{display:flex;gap:16px;font-size:12px;color:var(--ts);margin-top:8px;flex-wrap:wrap}
 .lg span{display:flex;align-items:center;gap:4px}
 .sw{width:12px;height:12px;display:inline-block;border-radius:2px}
+#err{color:var(--err);font-size:13px;margin:4px 0 0}
+.hint{font-size:12px;color:var(--ts);margin-top:4px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="row"><span class="lb">モード</span><button class="cb" id="m0" onclick="setMode(0)">コード</button><button class="cb on" id="m1" onclick="setMode(1)">ii–V–I</button></div>
+<div class="row"><span class="lb">モード</span><button class="cb" id="m0" onclick="setMode(0)">コード</button><button class="cb on" id="m1" onclick="setMode(1)">コード進行</button></div>
+
 <div id="secA" style="display:none">
 <div class="row"><span class="lb">ルート</span><span id="roots" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
 <div class="row"><span class="lb">種類</span><span id="types" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
@@ -44,25 +54,33 @@ h1{font-size:18px;font-weight:500;margin:4px 0 12px}
 <label class="sm"><input type="checkbox" id="auto" checked> 切り替え時に鳴らす</label></div>
 <div style="font-size:14px;color:var(--ts);margin-bottom:10px" id="desc"></div>
 </div>
+
 <div id="secB">
-<div class="row"><span class="lb">キー</span><span id="keys" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
-<div class="row"><span class="lb">調性</span><span id="quals" style="display:flex;gap:6px"></span></div>
+<div class="row"><span class="lb">進行</span><select id="pre" onchange="setPreset(+this.value)"></select></div>
+<div id="custom" style="display:none;margin-bottom:10px">
+<textarea id="cin" placeholder="例: | Dm7 G7 | Cmaj7 | Am7b5 D7 | Gm6 |" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="document.getElementById('err').textContent=''"></textarea>
+<div class="row" style="margin:6px 0 0"><button class="cb" onclick="loadCustom()">読み込む</button></div>
+<div id="err" role="alert"></div>
+<div class="hint">コードはスペースで区切ります。「|」で小節を区切ると、1小節（4拍）を中のコード数で分けます。「|」がないときは1コード＝1小節です。「%」は前の小節と同じコード。使える例：C, Cm, C7, Cmaj7, CΔ, Cm7, C-7, Cm7b5, Cø, Cdim7, C6, Cm6, CmMaj7, C7sus4, C9, C7b9, C13, C/E</div>
+</div>
+<div class="row"><span class="lb" id="klb">キー</span><span id="keys" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
 <div class="row"><span class="lb">左手</span><span id="voic" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
-<div id="cards" style="display:flex;gap:8px;margin:4px 0 10px"></div>
+<div id="bars" class="bars"></div>
 <div class="row">
-<button class="cb" onclick="play251()">▶ 再生</button>
+<button class="cb" onclick="playProg()">▶ 再生</button>
 <button class="cb" onclick="stopAll();step=0;draw()">■ 停止</button>
-<span class="sm">テンポ <input type="range" id="bpm" min="50" max="180" value="90" style="width:110px" oninput="document.getElementById('bl').textContent=this.value"> <span id="bl">90</span></span>
+<span class="sm">テンポ <input type="range" id="bpm" min="50" max="220" value="100" style="width:110px" oninput="document.getElementById('bl').textContent=this.value;save()"> <span id="bl">100</span></span>
 </div>
 <div class="row">
 <label class="sm"><input type="checkbox" id="lp"> ループ</label>
-<label class="sm"><input type="checkbox" id="cf"> ループごとに次のキーへ（4度進行）</label>
+<label class="sm" id="cfl"><input type="checkbox" id="cf"> ループごとに次のキーへ（4度進行）</label>
 </div>
-<div id="motion" style="font-size:14px;color:var(--ts);margin-bottom:10px;line-height:1.7"></div>
+<div id="motion" style="font-size:14px;color:var(--ts);margin-bottom:10px;line-height:1.7;min-height:48px"></div>
 </div>
-<div class="kbw"><svg id="kb" viewBox="0 0 680 180" role="img" aria-label="鍵盤"></svg></div>
+
+<div class="kbw" id="kbw"><svg id="kb" viewBox="0 0 696 170" role="img" aria-label="鍵盤"></svg></div>
 <div class="lg">
-<span><span class="sw" style="background:#AFA9EC;border:0.5px solid #534AB7"></span>ルート／コード音</span>
+<span><span class="sw" style="background:#AFA9EC;border:0.5px solid #534AB7"></span>ルート／ベース／コード音</span>
 <span><span class="sw" style="background:#FAC775;border:0.5px solid #BA7517"></span>ガイドトーン（3度・7度）</span>
 </div>
 </div>
@@ -71,54 +89,147 @@ const S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],F=['C','Db','D','
 const JP={0:'ルート',3:'短3度',4:'長3度',5:'完全4度',6:'減5度',7:'完全5度',10:'短7度',11:'長7度'};
 const T=[['','メジャー',[0,4,7],'明るい響き'],['m','マイナー',[0,3,7],'暗い・切ない響き'],['7','セブンス',[0,4,7,10],'次に進みたくなる響き'],['maj7','メジャーセブンス',[0,4,7,11],'おしゃれ・浮遊感'],['m7','マイナーセブンス',[0,3,7,10],'柔らかく落ち着いた響き'],['m7b5','マイナーセブンフラットファイブ',[0,3,6,10],'マイナーii–V–Iのii'],['sus4','サスフォー',[0,5,7],'宙ぶらりんな響き'],['dim','ディミニッシュ',[0,3,6],'緊張感のある響き']];
 const VO=['ルート＋ガイドトーン','シェル（2音）','ガイドトーンのみ'];
-let mode=1,r=0,t=0,k=0,q=0,v=0,step=0,ctx=null,timers=[];
+const PRE=[
+ {n:'ii–V–I（メジャー）',k:0,q:0,s:'| Dm7 G7 | Cmaj7 |'},
+ {n:'ii–V–i（マイナー）',k:0,q:1,s:'| Dm7b5 G7 | Cm7 |'},
+ {n:'I–vi–ii–V',k:0,q:0,s:'| Cmaj7 Am7 | Dm7 G7 |'},
+ {n:'iii–VI–ii–V–I',k:0,q:0,s:'| Em7 A7 | Dm7 G7 | Cmaj7 |'},
+ {n:'ii–Vの連続',k:0,q:0,s:'| F#m7 B7 | Em7 A7 | Dm7 G7 | Cmaj7 |'},
+ {n:'ジャズブルース（12小節）',k:5,q:0,s:'| F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7 |'},
+ {n:'枯葉（A・B）',k:7,q:1,s:'| Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm6 | Gm6 | Am7b5 | D7 | Gm6 | Gm6 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm7 C7 | Fm7 Bb7 | Am7b5 D7 | Gm6 | Gm6 |'},
+ {n:'リズムチェンジ（Aセクション）',k:10,q:0,s:'| Bbmaj7 Gm7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7 |'},
+ {n:'自分で入力',custom:true}
+];
+let mode=1,r=0,t=0,pi=0,k=0,v=0,step=0,ctx=null,timers=[],customText='| Dm7 G7 | Cmaj7 | Am7b5 D7 | Gm6 |',customProg=null;
+
+/* ---------- audio ---------- */
 function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
-function tone(p,when,dur){const c=ac(),f=65.41*Math.pow(2,p/12),t0=c.currentTime+when,g=c.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.15,t0+0.01);g.gain.exponentialRampToValueAtTime(0.05,t0+0.3);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);g.connect(c.destination);
+function tone(p,when,dur){const c=ac(),f=65.41*Math.pow(2,p/12),t0=c.currentTime+when,g=c.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.14,t0+0.01);g.gain.exponentialRampToValueAtTime(0.05,t0+0.3);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);g.connect(c.destination);
 [[1,'triangle',1],[2,'sine',0.35],[3,'sine',0.12]].forEach(([m,ty,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=a;o.connect(og);og.connect(g);o.start(t0);o.stop(t0+dur+0.05)})}
 function stopAll(){timers.forEach(clearTimeout);timers=[];if(ctx){ctx.close();ctx=null}}
+
+/* ---------- chord mode ---------- */
 function chordNotes(){return T[t][2].map(s=>({p:12+r+s,role:'c'}))}
 function playChord(){chordNotes().forEach(n=>tone(n.p,0,1.8))}
 function playArp(){const n=chordNotes();n.forEach((x,i)=>tone(x.p,i*0.35,1.2));n.forEach(x=>tone(x.p,n.length*0.35+0.1,1.8))}
-function near(p,pc){for(let d=0;d<=6;d++)for(const c of [p-d,p+d])if(((c%12)+12)%12===pc)return c}
-function prog(){const roots=[(k+2)%12,(k+7)%12,k],iv=q?[[3,10],[4,10],[3,10]]:[[3,10],[4,10],[4,11]],nm=q?['m7b5','7','m7']:['m7','7','maj7'],rn=q?['iiø7','V7','im7']:['iim7','V7','Imaj7'];
-let x,y;return roots.map((rt,i)=>{const t3=(rt+iv[i][0])%12,t7=(rt+iv[i][1])%12;let g3,g7;
-if(i===0){g3=17+((t3-5+12)%12);g7=g3+((t7-t3+12)%12);x=g3;y=g7}
-else{const a3=near(x,t3),a7=near(y,t7),b7=near(x,t7),b3=near(y,t3);
-if(Math.abs(a3-x)+Math.abs(a7-y)<=Math.abs(b7-x)+Math.abs(b3-y)){g3=a3;g7=a7;x=a3;y=a7}else{g3=b3;g7=b7;x=b7;y=b3}}
-return{rt,g3,g7,vs:[x,y],name:F[rt]+nm[i],rn:rn[i]}})}
-function notesFor(c,i){if(v===0)return[{p:c.rt,role:'r'},{p:c.g3,role:'g'},{p:c.g7,role:'g'}];if(v===1)return[{p:c.rt,role:'r'},{p:i===1?c.g3:c.g7,role:'g'}];return[{p:c.g3,role:'g'},{p:c.g7,role:'g'}]}
-function mv(d){return{0:'そのまま','-1':'半音下','1':'半音上','-2':'全音下','2':'全音上'}[d]||(d>0?'上':'下')}
-function play251(){stopAll();const P=prog(),beat=60/+document.getElementById('bpm').value,du=[2,2,4].map(d=>d*beat);let t0=0;
-P.forEach((c,i)=>{notesFor(c,i).forEach(n=>tone(n.p,t0+0.05,du[i]*0.95+(i===2?0.5:0.1)));const at=t0;timers.push(setTimeout(()=>{step=i;draw()},at*1000));t0+=du[i]});
-timers.push(setTimeout(()=>{if(document.getElementById('lp').checked){if(document.getElementById('cf').checked)k=(k+5)%12;play251()}else{step=0;draw()}},t0*1000))}
-function playOne(i){stopAll();step=i;draw();const c=prog()[i];notesFor(c,i).forEach(n=>tone(n.p,0.02,1.8))}
-function setMode(m){stopAll();mode=m;draw()}
-function btns(id,arr,get,set,after){const el=document.getElementById(id);el.innerHTML='';arr.forEach((x,i)=>{const b=document.createElement('button');b.className='cb'+(get()===i?' on':'');b.textContent=x;b.onclick=()=>{set(i);draw();after&&after()};el.appendChild(b)})}
+
+/* ---------- parsing ---------- */
+const PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const acc=s=>s==='#'||s==='♯'?1:s==='b'||s==='♭'?-1:0;
+function parseQ(s){
+ s=s.replace(/[()]/g,'');
+ if(/^(m7b5|m7-5|mi7b5|min7b5|-7b5|ø)/.test(s))return{q:'hd',iv:[3,6,10]};
+ if(/^(dim7|o7|°7)/.test(s))return{q:'d7',iv:[3,6,9]};
+ if(/^(dim|o|°)$/.test(s))return{q:'dim',iv:[3,6,null]};
+ if(/^(maj|ma|M|Δ)/.test(s))return /^(maj|ma|M|Δ)6/.test(s)?{q:'6',iv:[4,7,9]}:{q:'M7',iv:[4,7,11]};
+ if(/^(min|mi|m|-)/.test(s)){const x=s.replace(/^(min|mi|m|-)/,'');
+  if(/^(maj|ma|M|Δ)/.test(x))return{q:'mM7',iv:[3,7,11]};
+  if(/^6/.test(x))return{q:'m6',iv:[3,7,9]};
+  if(/^(7|9|11|13)/.test(x))return{q:'m7',iv:[3,7,10]};
+  if(x===''||/^add/.test(x))return{q:'m',iv:[3,7,null]};
+  return null}
+ if(/^(aug|\+)/.test(s))return{q:'aug',iv:[4,8,/7|9/.test(s)?10:null]};
+ if(/^sus/.test(s))return{q:'sus',iv:[5,7,null]};
+ if(/^6/.test(s))return{q:'6',iv:[4,7,9]};
+ if(/^(7|9|11|13)/.test(s))return /sus/.test(s)?{q:'7sus',iv:[5,7,10]}:{q:'7',iv:[4,7,10]};
+ if(s===''||/^(add|2|5)/.test(s))return{q:'M',iv:[4,7,null]};
+ return null}
+function parseChord(tok){
+ const m=tok.match(/^([A-G])([#b♯♭]?)([^/]*)(?:\/([A-G])([#b♯♭]?))?$/);if(!m)return null;
+ const q=parseQ(m[3]);if(!q)return null;
+ return{root:(PCN[m[1]]+acc(m[2])+12)%12,bass:m[4]?(PCN[m[4]]+acc(m[5])+12)%12:null,suf:m[3],...q}}
+function parseProg(str){
+ const raw=str.replace(/[｜]/g,'|').replace(/　/g,' ');
+ const bars=(raw.includes('|')?raw.split('|'):raw.trim().split(/[\s,、]+/)).map(b=>b.trim().split(/[\s,、]+/).filter(Boolean)).filter(b=>b.length);
+ const out=[],bad=[];let prevBar=null;
+ bars.forEach(b=>{let cur=[];
+  if(b.length===1&&b[0]==='%'){if(prevBar)cur=prevBar.map(c=>({...c}));else bad.push('%')}
+  else b.forEach(tok=>{const c=parseChord(tok);if(c)cur.push(c);else bad.push(tok)});
+  if(cur.length){const bi=out.length?out[out.length-1].bar+1:0;cur.forEach(c=>{c.beats=4/cur.length;c.bar=bi;out.push(c)});prevBar=cur}});
+ return{chords:out,bad}}
+
+/* ---------- progression ---------- */
+const RN=['I','bII','II','bIII','III','IV','#IV','V','bVI','VI','bVII','VII'];
+const MINQ=['m','m7','m6','mM7','hd','dim','d7'];
+const SUF={M7:'maj7',m7:'7','7':'7',hd:'ø7',d7:'°7',dim:'°',m6:'6','6':'6',mM7:'(maj7)',sus:'sus','7sus':'7sus',aug:'+',m:'',M:''};
+function roman(c){let n=RN[(c.root-k+12)%12];if(MINQ.includes(c.q))n=n.toLowerCase();return n+SUF[c.q]}
+function cname(c){return F[c.root]+c.suf+(c.bass!==null?'/'+F[c.bass]:'')}
+function near(p,pc){let best=null;for(let c=12;c<=38;c++)if(c%12===pc&&(best===null||Math.abs(c-p)<Math.abs(best-p)))best=c;return best}
+function curChords(){const P=PRE[pi];
+ if(P.custom)return customProg?customProg.chords:[];
+ const tr=(k-P.k+12)%12;return parseProg(P.s).chords.map(c=>({...c,root:(c.root+tr)%12,bass:c.bass===null?null:(c.bass+tr)%12}))}
+function voiced(){const C=curChords();if(!C.length)return[];
+ const gt=c=>[(c.root+c.iv[0])%12,(c.root+(c.iv[2]??c.iv[1]))%12];
+ const sim=(x,y,ro)=>{let cost=0,sh;return{out:C.map((c,i)=>{const [t3,t7]=gt(c);
+  if(i>0){const a3=near(x,t3),a7=near(y,t7),b7=near(x,t7),b3=near(y,t3),ca=Math.abs(a3-x)+Math.abs(a7-y),cb=Math.abs(b7-x)+Math.abs(b3-y);
+   if(ca<=cb){cost+=ca;x=a3;y=a7;ro=[3,7]}else{cost+=cb;x=b7;y=b3;ro=[7,3]}}
+  const g3=ro[0]===3?x:y,g7=ro[0]===3?y:x;
+  sh=i===0?g7:(Math.abs(g3-sh)<Math.abs(g7-sh)?g3:g7);
+  return{...c,g3,g7,vs:[x,y],sh,bp:c.bass??c.root}}),cost}};
+ const [t3,t7]=gt(C[0]);let best=null;
+ for(let x=14;x<=34;x++){if(x%12!==t3)continue;for(const y of [x+((t7-t3+12)%12),x-((t3-t7+12)%12)]){if(y<12||y>38)continue;
+  const r=sim(x,y,[3,7]),pen=r.cost+Math.abs((x+y)/2-23)*0.3;if(!best||pen<best.pen)best={...r,pen}}}
+ return best.out}
+function notesFor(c){if(v===0)return[{p:c.bp,role:'r'},{p:c.g3,role:'g'},{p:c.g7,role:'g'}];if(v===1)return[{p:c.bp,role:'r'},{p:c.sh,role:'g'}];return[{p:c.g3,role:'g'},{p:c.g7,role:'g'}]}
+function mv(d){return{0:'そのまま','-1':'半音下','1':'半音上','-2':'全音下','2':'全音上'}[d]||(Math.abs(d)+'半音'+(d>0?'上':'下'))}
+function playProg(){stopAll();const P=voiced();if(!P.length)return;const beat=60/+document.getElementById('bpm').value;let t0=0;
+ P.forEach((c,i)=>{const du=c.beats*beat,last=i===P.length-1;notesFor(c).forEach(n=>tone(n.p,t0+0.05,du*0.95+(last?0.6:0.1)));const at=t0;timers.push(setTimeout(()=>{step=i;draw()},at*1000));t0+=du});
+ timers.push(setTimeout(()=>{if(document.getElementById('lp').checked){if(document.getElementById('cf').checked&&!PRE[pi].custom){k=(k+5)%12;save()}playProg()}else{step=0;draw()}},t0*1000))}
+function playOne(i){stopAll();step=i;draw();const c=voiced()[i];notesFor(c).forEach(n=>tone(n.p,0.02,1.8))}
+function setPreset(i){stopAll();pi=i;step=0;if(!PRE[i].custom)k=PRE[i].k;save();draw()}
+function loadCustom(){const txt=document.getElementById('cin').value,res=parseProg(txt),e=document.getElementById('err');
+ if(!txt.trim()){e.textContent='コード進行を入力してください';return}
+ if(res.bad.length){e.textContent='読めないコードがあります：'+res.bad.join('、');return}
+ e.textContent='';customText=txt;customProg=res;stopAll();step=0;save();draw()}
+function setMode(m){stopAll();mode=m;save();draw()}
+
+/* ---------- storage ---------- */
+function save(){try{localStorage.setItem('chords',JSON.stringify({mode,pi,k,v,customText,bpm:document.getElementById('bpm').value}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('chords')||'null');if(!d)return;mode=d.mode??1;pi=Math.min(d.pi??0,PRE.length-1);k=d.k??0;v=d.v??0;customText=d.customText||customText;if(d.bpm){document.getElementById('bpm').value=d.bpm;document.getElementById('bl').textContent=d.bpm}}catch(e){}}
+
+/* ---------- render ---------- */
+function btns(id,arr,get,set,after){const el=document.getElementById(id);el.innerHTML='';arr.forEach((x,i)=>{const b=document.createElement('button');b.className='cb'+(get()===i?' on':'');b.textContent=x;b.onclick=()=>{set(i);save();draw();after&&after()};el.appendChild(b)})}
+const W=[0,2,4,5,7,9,11],B={1:0,3:1,6:3,8:4,10:5},KW=24;
+function keyX(p){const o=Math.floor(p/12),n=p%12;return W.includes(n)?(o*7+W.indexOf(n))*KW+KW/2:(o*7+B[n]+1)*KW}
 function draw(){
-document.getElementById('m0').className='cb'+(mode===0?' on':'');document.getElementById('m1').className='cb'+(mode===1?' on':'');
-document.getElementById('secA').style.display=mode===0?'':'none';document.getElementById('secB').style.display=mode===1?'':'none';
-let notes,names=S;
-if(mode===0){const au=()=>{if(document.getElementById('auto').checked)playChord()};
-btns('roots',S,()=>r,i=>r=i,au);btns('types',T.map(x=>x[1].length>8?x[0]:x[1]),()=>t,i=>t=i,au);
-const ty=T[t];document.getElementById('name').textContent=S[r]+ty[0];
-document.getElementById('desc').textContent=ty[1]+'（'+ty[3]+'）： '+ty[2].map(s=>S[(r+s)%12]+' = '+JP[s]).join('　/　');notes=chordNotes()}
-else{names=F;const rs=()=>{stopAll();step=0;draw()};
-btns('keys',F,()=>k,i=>k=i,rs);btns('quals',['メジャー','マイナー'],()=>q,i=>q=i,rs);btns('voic',VO,()=>v,i=>v=i,rs);
-const P=prog();document.getElementById('cards').innerHTML=P.map((c,i)=>`<div class="card${i===step?' on':''}" onclick="playOne(${i})"><div class="rn">${c.rn}</div><div class="cn">${c.name}</div></div>`).join('');
-const tr=(a,b)=>[0,1].map(j=>`${F[P[a].vs[j]%12]}→${F[P[b].vs[j]%12]}（${mv(P[b].vs[j]-P[a].vs[j])}）`).join('、');
-document.getElementById('motion').innerHTML=`ガイドトーンの動き<br>${P[0].rn.replace(/7$/,'')}→V：${tr(0,1)}<br>V→${P[2].rn.replace(/m?a?j?7$/,'')}：${tr(1,2)}`;
-notes=notesFor(P[step],step)}
-const kw=680/21,W=[0,2,4,5,7,9,11],B={1:0,3:1,6:3,8:4,10:5},role=p=>{const n=notes.find(x=>x.p===p);return n?n.role:null};
-const tx='font-family:system-ui,sans-serif;font-size:12px;pointer-events:none';let s='';
-for(let o=0;o<3;o++)W.forEach((n,i)=>{const p=o*12+n,x=(o*7+i)*kw,ro=role(p);
-s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x+0.5}" y="10" width="${kw-1}" height="160" rx="3" fill="${ro==='g'?'#FAC775':ro?'#AFA9EC':'#FFFFFF'}" stroke="#888780" stroke-width="0.5"/>`;
-if(ro)s+=`<text x="${x+kw/2}" y="154" text-anchor="middle" style="${tx};fill:${ro==='g'?'#412402':'#26215C'}">${names[n]}</text>`;
-else if(n===0)s+=`<text x="${x+kw/2}" y="154" text-anchor="middle" style="${tx};fill:#888780">C${o+2}</text>`});
-for(let o=0;o<3;o++)for(const kk in B){const p=o*12+ +kk,x=(o*7+B[kk]+1)*kw-10,ro=role(p);
-s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x}" y="10" width="20" height="100" rx="2" fill="${ro==='g'?'#BA7517':ro?'#534AB7':'#2C2C2A'}"/>`;
-if(ro)s+=`<text x="${x+10}" y="98" text-anchor="middle" style="${tx};font-size:11px;fill:#FFFFFF">${names[kk]}</text>`}
-document.getElementById('kb').innerHTML=s}
-draw();
+ document.getElementById('m0').className='cb'+(mode===0?' on':'');document.getElementById('m1').className='cb'+(mode===1?' on':'');
+ document.getElementById('secA').style.display=mode===0?'':'none';document.getElementById('secB').style.display=mode===1?'':'none';
+ let notes=[],names=S;
+ if(mode===0){const au=()=>{if(document.getElementById('auto').checked)playChord()};
+  btns('roots',S,()=>r,i=>r=i,au);btns('types',T.map(x=>x[1].length>8?x[0]:x[1]),()=>t,i=>t=i,au);
+  const ty=T[t];document.getElementById('name').textContent=S[r]+ty[0];
+  document.getElementById('desc').textContent=ty[1]+'（'+ty[3]+'）： '+ty[2].map(s=>S[(r+s)%12]+' = '+JP[s]).join('　/　');notes=chordNotes()}
+ else{names=F;const P0=PRE[pi],cu=!!P0.custom;
+  const sel=document.getElementById('pre');if(!sel.options.length)PRE.forEach((p,i)=>sel.add(new Option(p.n,i)));sel.value=pi;
+  document.getElementById('custom').style.display=cu?'':'none';
+  if(cu&&!customProg){document.getElementById('cin').value=customText;const res=parseProg(customText);if(!res.bad.length)customProg=res}
+  document.getElementById('klb').textContent=cu?'キー（分析用）':'キー';
+  document.getElementById('cfl').style.display=cu?'none':'';
+  const mq=!cu&&P0.q===1;
+  btns('keys',F.map(x=>x+(mq?'m':'')),()=>k,i=>k=i,()=>{stopAll();step=0;draw()});
+  btns('voic',VO,()=>v,i=>v=i,()=>{stopAll();step=0;draw()});
+  const P=voiced();if(step>=P.length)step=0;
+  const nb=P.length?P[P.length-1].bar+1:0;let h='';
+  for(let b=0;b<nb;b++){const cs=P.map((c,i)=>[c,i]).filter(([c])=>c.bar===b);
+   h+=`<div class="bar${cs.length>1?' two':''}">`+cs.map(([c,i])=>`<div class="ch${i===step?' on':''}" onclick="playOne(${i})"><div class="rn">${roman(c)}</div><div class="cn">${cname(c)}</div></div>`).join('')+'</div>'}
+  document.getElementById('bars').innerHTML=h||'<div class="hint">コード進行を入力して「読み込む」を押してください</div>';
+  const m=document.getElementById('motion');
+  if(!P.length)m.innerHTML='';
+  else if(step===0)m.innerHTML=`${cname(P[0])}　3度 = ${F[P[0].g3%12]}、7度 = ${F[P[0].g7%12]}<br><span style="font-size:12px">小節 1 / ${nb}</span>`;
+  else{const a=P[step-1],b=P[step];m.innerHTML=`${cname(a)} → ${cname(b)}：`+[0,1].map(j=>`${F[a.vs[j]%12]}→${F[b.vs[j]%12]}（${mv(b.vs[j]-a.vs[j])}）`).join('、')+`<br><span style="font-size:12px">小節 ${b.bar+1} / ${nb}</span>`}
+  if(P.length)notes=notesFor(P[step])}
+ const role=p=>{const n=notes.find(x=>x.p===p);return n?n.role:null};
+ const tx='font-family:system-ui,sans-serif;font-size:11px;pointer-events:none';let s='';
+ for(let p=0;p<=48;p++){const n=p%12,o=Math.floor(p/12);if(!W.includes(n))continue;const x=(o*7+W.indexOf(n))*KW,ro=role(p);
+  s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x+0.5}" y="10" width="${KW-1}" height="150" rx="3" fill="${ro==='g'?'#FAC775':ro?'#AFA9EC':'#FFFFFF'}" stroke="#888780" stroke-width="0.5"/>`;
+  if(ro)s+=`<text x="${x+KW/2}" y="148" text-anchor="middle" style="${tx};fill:${ro==='g'?'#412402':'#26215C'}">${names[n]}</text>`;
+  else if(n===0)s+=`<text x="${x+KW/2}" y="148" text-anchor="middle" style="${tx};fill:#888780">C${o+2}</text>`}
+ for(let p=0;p<48;p++){const n=p%12;if(W.includes(n))continue;const x=keyX(p)-7.5,ro=role(p);
+  s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x}" y="10" width="15" height="95" rx="2" fill="${ro==='g'?'#BA7517':ro?'#534AB7':'#2C2C2A'}"/>`;
+  if(ro)s+=`<text x="${x+7.5}" y="97" text-anchor="middle" style="${tx};font-size:9px;fill:#FFFFFF">${names[n]}</text>`}
+ document.getElementById('kb').innerHTML=s;
+ const w=document.getElementById('kbw');if(notes.length&&w.scrollWidth>w.clientWidth+4){const xs=notes.map(n=>keyX(n.p)),sc=w.scrollWidth/696,c=(Math.min(...xs)+Math.max(...xs))/2*sc;w.scrollLeft=c-w.clientWidth/2}}
+load();draw();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
 </script>
 </body>
