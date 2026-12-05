@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ジャズコード</title>
+<meta name="application-name" content="chords">
+<meta name="theme-color" content="#26215C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#FAF9F5;--s1:#F1EFE8;--s2:#FFFFFF;--tp:#1F1E1C;--ts:#5F5E5A;--b:#D3D1C7;--bs:#B4B2A9;--acbg:#EEEDFE;--act:#3C3489;--acb:#7F77DD}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1E1C;--s1:#2C2C2A;--s2:#262624;--tp:#F1EFE8;--ts:#B4B2A9;--b:#444441;--bs:#5F5E5A;--acbg:#3C3489;--act:#EEEDFE;--acb:#AFA9EC}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tp);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:18px;font-weight:500;margin:4px 0 12px}
+.cb{padding:7px 11px;border:0.5px solid var(--bs);border-radius:8px;background:var(--s2);color:var(--tp);font-size:14px;cursor:pointer;font-family:inherit}
+.cb.on{background:var(--acbg);color:var(--act);border-color:var(--acb)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.lb{font-size:13px;color:var(--ts);min-width:48px}
+.card{flex:1;min-width:0;padding:8px 10px;border:0.5px solid var(--b);border-radius:12px;cursor:pointer;background:var(--s1)}
+.card.on{border-color:var(--acb);background:var(--acbg)}
+.rn{font-size:12px;color:var(--ts)}.cn{font-size:18px;font-weight:500;color:var(--tp)}
+.sm{font-size:13px;color:var(--ts);display:flex;align-items:center;gap:4px;cursor:pointer}
+.kbw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+#kb{display:block;width:100%;min-width:600px;touch-action:manipulation}
+#kb rect{cursor:pointer}
+.lg{display:flex;gap:16px;font-size:12px;color:var(--ts);margin-top:8px;flex-wrap:wrap}
+.lg span{display:flex;align-items:center;gap:4px}
+.sw{width:12px;height:12px;display:inline-block;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="row"><span class="lb">モード</span><button class="cb" id="m0" onclick="setMode(0)">コード</button><button class="cb on" id="m1" onclick="setMode(1)">ii–V–I</button></div>
+<div id="secA" style="display:none">
+<div class="row"><span class="lb">ルート</span><span id="roots" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+<div class="row"><span class="lb">種類</span><span id="types" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+<div class="row"><span style="font-size:24px;font-weight:500;margin-right:8px" id="name">C</span>
+<button class="cb" onclick="playChord()">▶ 和音</button>
+<button class="cb" onclick="playArp()">▶▶ 1音ずつ</button>
+<label class="sm"><input type="checkbox" id="auto" checked> 切り替え時に鳴らす</label></div>
+<div style="font-size:14px;color:var(--ts);margin-bottom:10px" id="desc"></div>
+</div>
+<div id="secB">
+<div class="row"><span class="lb">キー</span><span id="keys" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+<div class="row"><span class="lb">調性</span><span id="quals" style="display:flex;gap:6px"></span></div>
+<div class="row"><span class="lb">左手</span><span id="voic" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
+<div id="cards" style="display:flex;gap:8px;margin:4px 0 10px"></div>
+<div class="row">
+<button class="cb" onclick="play251()">▶ 再生</button>
+<button class="cb" onclick="stopAll();step=0;draw()">■ 停止</button>
+<span class="sm">テンポ <input type="range" id="bpm" min="50" max="180" value="90" style="width:110px" oninput="document.getElementById('bl').textContent=this.value"> <span id="bl">90</span></span>
+</div>
+<div class="row">
+<label class="sm"><input type="checkbox" id="lp"> ループ</label>
+<label class="sm"><input type="checkbox" id="cf"> ループごとに次のキーへ（4度進行）</label>
+</div>
+<div id="motion" style="font-size:14px;color:var(--ts);margin-bottom:10px;line-height:1.7"></div>
+</div>
+<div class="kbw"><svg id="kb" viewBox="0 0 680 180" role="img" aria-label="鍵盤"></svg></div>
+<div class="lg">
+<span><span class="sw" style="background:#AFA9EC;border:0.5px solid #534AB7"></span>ルート／コード音</span>
+<span><span class="sw" style="background:#FAC775;border:0.5px solid #BA7517"></span>ガイドトーン（3度・7度）</span>
+</div>
+</div>
+<script>
+const S=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],F=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const JP={0:'ルート',3:'短3度',4:'長3度',5:'完全4度',6:'減5度',7:'完全5度',10:'短7度',11:'長7度'};
+const T=[['','メジャー',[0,4,7],'明るい響き'],['m','マイナー',[0,3,7],'暗い・切ない響き'],['7','セブンス',[0,4,7,10],'次に進みたくなる響き'],['maj7','メジャーセブンス',[0,4,7,11],'おしゃれ・浮遊感'],['m7','マイナーセブンス',[0,3,7,10],'柔らかく落ち着いた響き'],['m7b5','マイナーセブンフラットファイブ',[0,3,6,10],'マイナーii–V–Iのii'],['sus4','サスフォー',[0,5,7],'宙ぶらりんな響き'],['dim','ディミニッシュ',[0,3,6],'緊張感のある響き']];
+const VO=['ルート＋ガイドトーン','シェル（2音）','ガイドトーンのみ'];
+let mode=1,r=0,t=0,k=0,q=0,v=0,step=0,ctx=null,timers=[];
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
+function tone(p,when,dur){const c=ac(),f=65.41*Math.pow(2,p/12),t0=c.currentTime+when,g=c.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.15,t0+0.01);g.gain.exponentialRampToValueAtTime(0.05,t0+0.3);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);g.connect(c.destination);
+[[1,'triangle',1],[2,'sine',0.35],[3,'sine',0.12]].forEach(([m,ty,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=a;o.connect(og);og.connect(g);o.start(t0);o.stop(t0+dur+0.05)})}
+function stopAll(){timers.forEach(clearTimeout);timers=[];if(ctx){ctx.close();ctx=null}}
+function chordNotes(){return T[t][2].map(s=>({p:12+r+s,role:'c'}))}
+function playChord(){chordNotes().forEach(n=>tone(n.p,0,1.8))}
+function playArp(){const n=chordNotes();n.forEach((x,i)=>tone(x.p,i*0.35,1.2));n.forEach(x=>tone(x.p,n.length*0.35+0.1,1.8))}
+function near(p,pc){for(let d=0;d<=6;d++)for(const c of [p-d,p+d])if(((c%12)+12)%12===pc)return c}
+function prog(){const roots=[(k+2)%12,(k+7)%12,k],iv=q?[[3,10],[4,10],[3,10]]:[[3,10],[4,10],[4,11]],nm=q?['m7b5','7','m7']:['m7','7','maj7'],rn=q?['iiø7','V7','im7']:['iim7','V7','Imaj7'];
+let x,y;return roots.map((rt,i)=>{const t3=(rt+iv[i][0])%12,t7=(rt+iv[i][1])%12;let g3,g7;
+if(i===0){g3=17+((t3-5+12)%12);g7=g3+((t7-t3+12)%12);x=g3;y=g7}
+else{const a3=near(x,t3),a7=near(y,t7),b7=near(x,t7),b3=near(y,t3);
+if(Math.abs(a3-x)+Math.abs(a7-y)<=Math.abs(b7-x)+Math.abs(b3-y)){g3=a3;g7=a7;x=a3;y=a7}else{g3=b3;g7=b7;x=b7;y=b3}}
+return{rt,g3,g7,vs:[x,y],name:F[rt]+nm[i],rn:rn[i]}})}
+function notesFor(c,i){if(v===0)return[{p:c.rt,role:'r'},{p:c.g3,role:'g'},{p:c.g7,role:'g'}];if(v===1)return[{p:c.rt,role:'r'},{p:i===1?c.g3:c.g7,role:'g'}];return[{p:c.g3,role:'g'},{p:c.g7,role:'g'}]}
+function mv(d){return{0:'そのまま','-1':'半音下','1':'半音上','-2':'全音下','2':'全音上'}[d]||(d>0?'上':'下')}
+function play251(){stopAll();const P=prog(),beat=60/+document.getElementById('bpm').value,du=[2,2,4].map(d=>d*beat);let t0=0;
+P.forEach((c,i)=>{notesFor(c,i).forEach(n=>tone(n.p,t0+0.05,du[i]*0.95+(i===2?0.5:0.1)));const at=t0;timers.push(setTimeout(()=>{step=i;draw()},at*1000));t0+=du[i]});
+timers.push(setTimeout(()=>{if(document.getElementById('lp').checked){if(document.getElementById('cf').checked)k=(k+5)%12;play251()}else{step=0;draw()}},t0*1000))}
+function playOne(i){stopAll();step=i;draw();const c=prog()[i];notesFor(c,i).forEach(n=>tone(n.p,0.02,1.8))}
+function setMode(m){stopAll();mode=m;draw()}
+function btns(id,arr,get,set,after){const el=document.getElementById(id);el.innerHTML='';arr.forEach((x,i)=>{const b=document.createElement('button');b.className='cb'+(get()===i?' on':'');b.textContent=x;b.onclick=()=>{set(i);draw();after&&after()};el.appendChild(b)})}
+function draw(){
+document.getElementById('m0').className='cb'+(mode===0?' on':'');document.getElementById('m1').className='cb'+(mode===1?' on':'');
+document.getElementById('secA').style.display=mode===0?'':'none';document.getElementById('secB').style.display=mode===1?'':'none';
+let notes,names=S;
+if(mode===0){const au=()=>{if(document.getElementById('auto').checked)playChord()};
+btns('roots',S,()=>r,i=>r=i,au);btns('types',T.map(x=>x[1].length>8?x[0]:x[1]),()=>t,i=>t=i,au);
+const ty=T[t];document.getElementById('name').textContent=S[r]+ty[0];
+document.getElementById('desc').textContent=ty[1]+'（'+ty[3]+'）： '+ty[2].map(s=>S[(r+s)%12]+' = '+JP[s]).join('　/　');notes=chordNotes()}
+else{names=F;const rs=()=>{stopAll();step=0;draw()};
+btns('keys',F,()=>k,i=>k=i,rs);btns('quals',['メジャー','マイナー'],()=>q,i=>q=i,rs);btns('voic',VO,()=>v,i=>v=i,rs);
+const P=prog();document.getElementById('cards').innerHTML=P.map((c,i)=>`<div class="card${i===step?' on':''}" onclick="playOne(${i})"><div class="rn">${c.rn}</div><div class="cn">${c.name}</div></div>`).join('');
+const tr=(a,b)=>[0,1].map(j=>`${F[P[a].vs[j]%12]}→${F[P[b].vs[j]%12]}（${mv(P[b].vs[j]-P[a].vs[j])}）`).join('、');
+document.getElementById('motion').innerHTML=`ガイドトーンの動き<br>${P[0].rn.replace(/7$/,'')}→V：${tr(0,1)}<br>V→${P[2].rn.replace(/m?a?j?7$/,'')}：${tr(1,2)}`;
+notes=notesFor(P[step],step)}
+const kw=680/21,W=[0,2,4,5,7,9,11],B={1:0,3:1,6:3,8:4,10:5},role=p=>{const n=notes.find(x=>x.p===p);return n?n.role:null};
+const tx='font-family:system-ui,sans-serif;font-size:12px;pointer-events:none';let s='';
+for(let o=0;o<3;o++)W.forEach((n,i)=>{const p=o*12+n,x=(o*7+i)*kw,ro=role(p);
+s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x+0.5}" y="10" width="${kw-1}" height="160" rx="3" fill="${ro==='g'?'#FAC775':ro?'#AFA9EC':'#FFFFFF'}" stroke="#888780" stroke-width="0.5"/>`;
+if(ro)s+=`<text x="${x+kw/2}" y="154" text-anchor="middle" style="${tx};fill:${ro==='g'?'#412402':'#26215C'}">${names[n]}</text>`;
+else if(n===0)s+=`<text x="${x+kw/2}" y="154" text-anchor="middle" style="${tx};fill:#888780">C${o+2}</text>`});
+for(let o=0;o<3;o++)for(const kk in B){const p=o*12+ +kk,x=(o*7+B[kk]+1)*kw-10,ro=role(p);
+s+=`<rect onpointerdown="tone(${p},0,1.2)" x="${x}" y="10" width="20" height="100" rx="2" fill="${ro==='g'?'#BA7517':ro?'#534AB7':'#2C2C2A'}"/>`;
+if(ro)s+=`<text x="${x+10}" y="98" text-anchor="middle" style="${tx};font-size:11px;fill:#FFFFFF">${names[kk]}</text>`}
+document.getElementById('kb').innerHTML=s}
+draw();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+</script>
+</body>
+</html>
