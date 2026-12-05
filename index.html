@@ -230,7 +230,7 @@ function draw(){
  document.getElementById('kb').innerHTML=s;
  const w=document.getElementById('kbw');if(notes.length&&w.scrollWidth>w.clientWidth+4){const xs=notes.map(n=>keyX(n.p)),sc=w.scrollWidth/696,c=(Math.min(...xs)+Math.max(...xs))/2*sc;w.scrollLeft=c-w.clientWidth/2}}
 load();draw();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));
+if('serviceWorker' in navigator){let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()))}
 </script>
 </body>
 </html>
