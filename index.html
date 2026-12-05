@@ -56,12 +56,12 @@ textarea{width:100%;min-height:64px;resize:vertical}
 </div>
 
 <div id="secB">
-<div class="row"><span class="lb">進行</span><select id="pre" onchange="setPreset(+this.value)"></select></div>
+<div class="row"><span class="lb">進行</span><select id="pre" onchange="setPreset(+this.value)" style="max-width:calc(100% - 140px)"></select><button class="cb" id="edb" onclick="editPreset()">編集</button></div>
 <div id="custom" style="display:none;margin-bottom:10px">
 <textarea id="cin" placeholder="例: | Dm7 G7 | Cmaj7 | Am7b5 D7 | Gm6 |" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="document.getElementById('err').textContent=''"></textarea>
 <div class="row" style="margin:6px 0 0"><button class="cb" onclick="loadCustom()">読み込む</button></div>
 <div id="err" role="alert"></div>
-<div class="hint">コードはスペースで区切ります。「|」で小節を区切ると、1小節（4拍）を中のコード数で分けます。「|」がないときは1コード＝1小節です。「%」は前の小節と同じコード。使える例：C, Cm, C7, Cmaj7, CΔ, Cm7, C-7, Cm7b5, Cø, Cdim7, C6, Cm6, CmMaj7, C7sus4, C9, C7b9, C13, C/E</div>
+<div class="hint">コードはスペースで区切ります。「|」で小節を区切ると、1小節（4拍）を中のコード数で分けます。「|」がないときは1コード＝1小節です。「%」は前の小節と同じコード。「/」は直前のコードを1拍分のばします（例：Cmaj7 / Dm7 G7）。先頭に「3/4」と書くと3拍子。使える例：C, Cm, C7, Cmaj7, CΔ, Cm7, C-7, Cm7b5, Cø, Cdim7, C6, Cm6, CmMaj7, C7sus4, C9, C7b9, C13, C/E</div>
 </div>
 <div class="row"><span class="lb" id="klb">キー</span><span id="keys" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
 <div class="row"><span class="lb">左手</span><span id="voic" style="display:flex;flex-wrap:wrap;gap:6px"></span></div>
@@ -96,7 +96,9 @@ const PRE=[
  {n:'iii–VI–ii–V–I',k:0,q:0,s:'| Em7 A7 | Dm7 G7 | Cmaj7 |'},
  {n:'ii–Vの連続',k:0,q:0,s:'| F#m7 B7 | Em7 A7 | Dm7 G7 | Cmaj7 |'},
  {n:'ジャズブルース（12小節）',k:5,q:0,s:'| F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7 |'},
- {n:'枯葉（A・B）',k:7,q:1,s:'| Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm6 | Gm6 | Am7b5 | D7 | Gm6 | Gm6 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm7 C7 | Fm7 Bb7 | Am7b5 D7 | Gm6 | Gm6 |'},
+ {n:'枯葉（A・B）',k:7,q:1,s:'| Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm6 | Gm6 | Am7b5 | D7 | Gm6 | Gm6 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7 | Gm7 C7 | Fm7 Bb7 | Am7b5 | D7 | Gm6 | Gm6 |'},
+ {n:'When You Wish Upon a Star',k:0,q:0,s:'| Cmaj7 A7 | Dm7 | G7 | Cmaj7 | Em7 Ebdim7 | Dm7 G7 | Dm7 G7 | Cmaj7 / Dm7 G7 | Cmaj7 A7 | Dm7 | G7 | Cmaj7 | Em7 Ebdim7 | Dm7 G7 | Dm7 G7 | Cmaj7 | Dm7b5/G G7b9 | Cmaj7 | Dm7 G7 | Cmaj7 | A7 | D7 | Dm7b5 | G7b9 | Cmaj7 A7 | Dm7 | G7 | Cmaj7 | Em7 Ebdim7 | Dm7 G7 | Dm7 G7 | Cmaj7 |'},
+ {n:'Someday My Prince Will Come（3拍子）',k:10,q:0,s:'3/4 | Bbmaj7 | D7#5 | Ebmaj7 | G7#5 | Cm7 | G7#5 | Cm7 | F7 | Dm7 | Dbdim7 | Cm7 | F7 | Dm7 | Dbdim7 | Cm7 | F7 | Bbmaj7 | D7#5 | Ebmaj7 | G7#5 | Cm7 | G7#5 | Cm7 | F7 | Fm7 | Bb7 | Ebmaj7 | Edim7 | Bbmaj7 | G7 | Cm7 | F7 |'},
  {n:'リズムチェンジ（Aセクション）',k:10,q:0,s:'| Bbmaj7 Gm7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7 |'},
  {n:'自分で入力',custom:true}
 ];
@@ -139,14 +141,15 @@ function parseChord(tok){
  const q=parseQ(m[3]);if(!q)return null;
  return{root:(PCN[m[1]]+acc(m[2])+12)%12,bass:m[4]?(PCN[m[4]]+acc(m[5])+12)%12:null,suf:m[3],...q}}
 function parseProg(str){
- const raw=str.replace(/[｜]/g,'|').replace(/　/g,' ');
+ let raw=str.replace(/[｜]/g,'|').replace(/　/g,' ').replace(/[−–]/g,'-').replace(/6[,\/]9/g,'69');
+ let bpb=4;const mm=raw.match(/^\s*([2-7])\/4(?=\s|\||$)/);if(mm){bpb=+mm[1];raw=raw.slice(mm[0].length)}
  const bars=(raw.includes('|')?raw.split('|'):raw.trim().split(/[\s,、]+/)).map(b=>b.trim().split(/[\s,、]+/).filter(Boolean)).filter(b=>b.length);
- const out=[],bad=[];let prevBar=null;
+ const out=[],bad=[];let prevBar=null,bi=0;
  bars.forEach(b=>{let cur=[];
   if(b.length===1&&b[0]==='%'){if(prevBar)cur=prevBar.map(c=>({...c}));else bad.push('%')}
-  else b.forEach(tok=>{const c=parseChord(tok);if(c)cur.push(c);else bad.push(tok)});
-  if(cur.length){const bi=out.length?out[out.length-1].bar+1:0;cur.forEach(c=>{c.beats=4/cur.length;c.bar=bi;out.push(c)});prevBar=cur}});
- return{chords:out,bad}}
+  else b.forEach(tok=>{if(tok==='/'||tok==='-'){if(cur.length)cur[cur.length-1].sl++;else bad.push(tok);return}const c=parseChord(tok);if(c){c.sl=1;cur.push(c)}else bad.push(tok)});
+  if(cur.length){const tot=cur.reduce((x,c)=>x+c.sl,0);cur.forEach(c=>{c.beats=bpb*c.sl/tot;c.bar=bi;out.push(c)});prevBar=cur;bi++}});
+ return{chords:out,bad,bpb}}
 
 /* ---------- progression ---------- */
 const RN=['I','bII','II','bIII','III','IV','#IV','V','bVI','VI','bVII','VII'];
@@ -176,6 +179,10 @@ function playProg(){stopAll();const P=voiced();if(!P.length)return;const beat=60
  P.forEach((c,i)=>{const du=c.beats*beat,last=i===P.length-1;notesFor(c).forEach(n=>tone(n.p,t0+0.05,du*0.95+(last?0.6:0.1)));const at=t0;timers.push(setTimeout(()=>{step=i;draw()},at*1000));t0+=du});
  timers.push(setTimeout(()=>{if(document.getElementById('lp').checked){if(document.getElementById('cf').checked&&!PRE[pi].custom){k=(k+5)%12;save()}playProg()}else{step=0;draw()}},t0*1000))}
 function playOne(i){stopAll();step=i;draw();const c=voiced()[i];notesFor(c).forEach(n=>tone(n.p,0.02,1.8))}
+function meter(){const P=PRE[pi];return P.custom?(customProg?customProg.bpb:4):parseProg(P.s).bpb}
+function editPreset(){const C=curChords(),bpb=meter(),bars=[];C.forEach(c=>{(bars[c.bar]=bars[c.bar]||[]).push(c)});
+ const txt=(bpb!==4?bpb+'/4 ':'')+'| '+bars.map(b=>{const mn=Math.min(...b.map(c=>c.beats));return b.map(c=>cname(c)+' /'.repeat(Math.max(0,Math.round(c.beats/mn)-1))).join(' ')}).join(' | ')+' |';
+ customText=txt;customProg=parseProg(txt);pi=PRE.length-1;document.getElementById('cin').value=txt;document.getElementById('err').textContent='';stopAll();step=0;save();draw()}
 function setPreset(i){stopAll();pi=i;step=0;if(!PRE[i].custom)k=PRE[i].k;save();draw()}
 function loadCustom(){const txt=document.getElementById('cin').value,res=parseProg(txt),e=document.getElementById('err');
  if(!txt.trim()){e.textContent='コード進行を入力してください';return}
@@ -204,7 +211,7 @@ function draw(){
   document.getElementById('custom').style.display=cu?'':'none';
   if(cu&&!customProg){document.getElementById('cin').value=customText;const res=parseProg(customText);if(!res.bad.length)customProg=res}
   document.getElementById('klb').textContent=cu?'キー（分析用）':'キー';
-  document.getElementById('cfl').style.display=cu?'none':'';
+  document.getElementById('cfl').style.display=cu?'none':'';document.getElementById('edb').style.display=cu?'none':'';
   const mq=!cu&&P0.q===1;
   btns('keys',F.map(x=>x+(mq?'m':'')),()=>k,i=>k=i,()=>{stopAll();step=0;draw()});
   btns('voic',VO,()=>v,i=>v=i,()=>{stopAll();step=0;draw()});
@@ -215,8 +222,8 @@ function draw(){
   document.getElementById('bars').innerHTML=h||'<div class="hint">コード進行を入力して「読み込む」を押してください</div>';
   const m=document.getElementById('motion');
   if(!P.length)m.innerHTML='';
-  else if(step===0)m.innerHTML=`${cname(P[0])}　3度 = ${F[P[0].g3%12]}、7度 = ${F[P[0].g7%12]}<br><span style="font-size:12px">小節 1 / ${nb}</span>`;
-  else{const a=P[step-1],b=P[step];m.innerHTML=`${cname(a)} → ${cname(b)}：`+[0,1].map(j=>`${F[a.vs[j]%12]}→${F[b.vs[j]%12]}（${mv(b.vs[j]-a.vs[j])}）`).join('、')+`<br><span style="font-size:12px">小節 ${b.bar+1} / ${nb}</span>`}
+  else if(step===0)m.innerHTML=`${cname(P[0])}　3度 = ${F[P[0].g3%12]}、7度 = ${F[P[0].g7%12]}<br><span style="font-size:12px">小節 1 / ${nb}${meter()!==4?'　'+meter()+'拍子':''}</span>`;
+  else{const a=P[step-1],b=P[step];m.innerHTML=`${cname(a)} → ${cname(b)}：`+[0,1].map(j=>`${F[a.vs[j]%12]}→${F[b.vs[j]%12]}（${mv(b.vs[j]-a.vs[j])}）`).join('、')+`<br><span style="font-size:12px">小節 ${b.bar+1} / ${nb}${meter()!==4?'　'+meter()+'拍子':''}</span>`}
   if(P.length)notes=notesFor(P[step])}
  const role=p=>{const n=notes.find(x=>x.p===p);return n?n.role:null};
  const tx='font-family:system-ui,sans-serif;font-size:11px;pointer-events:none';let s='';
